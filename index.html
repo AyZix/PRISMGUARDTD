@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prismguard: Tower Defense</title>
+<meta name="description" content="A tower defense where merging is the whole point. Stack towers, fuse hybrids, and see how long you last. 100 levels plus endless.">
+<link rel="icon" href="assets/icon.png">
+<meta property="og:title" content="Prismguard: Tower Defense">
+<meta property="og:description" content="Merge your towers. Fuse the weird ones. Survive.">
+<meta property="og:image" content="assets/shot-menu.png">
+<meta property="og:type" content="website">
+<style>
+  :root{
+    --text:#f3f0f7; --dim:#c3bcd0;
+    --magenta:#ff3d92; --purple:#b06bff; --teal:#38e6cf; --orange:#ff9a3c; --gold:#ffd24d;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    color:var(--text); background:#0a0510; overflow-x:hidden;
+    font:16px/1.65 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* ---- oil-slick background ---------------------------------------------- */
+  /* the fixed wrapper has NO transform, so it always covers the viewport; the
+     animated layers inside it transform relative to it (fixed stays fixed). */
+  .bgfx{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+  .bg,.sheen{position:absolute;pointer-events:none}
+  .bg{inset:-12%;
+    background:
+      radial-gradient(48% 42% at 18% 12%, rgba(150,40,200,.75), transparent 72%),
+      radial-gradient(46% 40% at 82% 20%, rgba(255,61,146,.72), transparent 72%),
+      radial-gradient(52% 52% at 78% 82%, rgba(255,138,40,.66), transparent 74%),
+      radial-gradient(46% 46% at 22% 84%, rgba(255,210,77,.55), transparent 74%),
+      radial-gradient(60% 60% at 50% 55%, rgba(120,40,255,.35), transparent 75%),
+      #0a0510;
+    filter:saturate(1.2);
+    animation:drift 26s ease-in-out infinite alternate;
+  }
+  .sheen{
+    inset:-30%;opacity:.45;mix-blend-mode:screen;filter:blur(90px);
+    background:conic-gradient(from 200deg at 50% 50%,
+      rgba(255,61,146,.5), rgba(176,107,255,.5), rgba(56,230,207,.45),
+      rgba(255,210,77,.5), rgba(255,138,40,.5), rgba(255,61,146,.5));
+    animation:spin 60s linear infinite;
+  }
+  /* darken toward the edges so text stays readable */
+  .vignette{position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:radial-gradient(120% 90% at 50% 30%, transparent 40%, rgba(6,3,12,.72) 100%)}
+  @keyframes drift{
+    0%{transform:translate3d(-2%,-1%,0) scale(1.05)}
+    100%{transform:translate3d(2%,2%,0) scale(1.12)}
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion:reduce){.bg,.sheen{animation:none}}
+
+  .wrap{max-width:1060px;margin:0 auto;padding:0 22px}
+
+  /* ---- hero -------------------------------------------------------------- */
+  header{text-align:center;padding:76px 0 26px}
+  header img.logo{width:min(560px,88vw);height:auto;
+    filter:drop-shadow(0 4px 30px rgba(0,0,0,.6))}
+  .tag{font-size:clamp(19px,3vw,27px);font-weight:800;margin:26px auto 10px;max-width:16ch;
+    line-height:1.25;text-shadow:0 2px 20px rgba(0,0,0,.45)}
+  .sub{color:var(--dim);max-width:52ch;margin:0 auto;font-size:clamp(15px,2vw,17px)}
+
+  .pills{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:26px 0 6px}
+  .pill{padding:7px 15px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:1.6px;
+    text-transform:uppercase;color:#fff;
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+
+  .cta{display:flex;justify-content:center;margin:30px 0 6px}
+  .play{position:relative;display:inline-flex;align-items:center;gap:13px;
+    padding:16px 30px 16px 26px;border-radius:16px;font-weight:800;font-size:17px;letter-spacing:.2px;
+    color:#120018;text-decoration:none;border:0;cursor:pointer;
+    background:linear-gradient(115deg,#ffd24d 0%,#ff9a3c 26%,#ff3d92 60%,#b06bff 100%);
+    box-shadow:0 14px 34px rgba(255,61,146,.34), inset 0 1px 0 rgba(255,255,255,.55);
+    transition:transform .12s ease, box-shadow .12s ease}
+  .play:hover{transform:translateY(-2px);box-shadow:0 20px 44px rgba(255,61,146,.46), inset 0 1px 0 rgba(255,255,255,.6)}
+  .play .g{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;
+    background:rgba(18,0,24,.16)}
+  .play svg{width:16px;height:18px;display:block}
+  .play small{display:block;font-size:11px;font-weight:700;letter-spacing:1px;opacity:.72;margin-bottom:-2px}
+  .play b{font-size:18px;line-height:1}
+
+  /* ---- sections ---------------------------------------------------------- */
+  section{padding:44px 0}
+  .kicker{text-align:center;font-size:12px;font-weight:800;letter-spacing:2.4px;text-transform:uppercase;
+    color:var(--teal);margin:0 0 22px}
+
+  .shots{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}
+  .shots img{width:100%;height:auto;border-radius:16px;background:#000;
+    border:1px solid rgba(255,255,255,.12);
+    box-shadow:0 16px 40px rgba(0,0,0,.55)}
+  @media(max-width:760px){.shots{grid-template-columns:repeat(2,1fr)}}
+
+  .feat{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:760px){.feat{grid-template-columns:1fr}}
+  .card{position:relative;border-radius:18px;padding:24px;overflow:hidden;
+    background:rgba(14,9,22,.55);border:1px solid rgba(255,255,255,.10);
+    backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);
+    box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  .card::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;
+    background:linear-gradient(90deg,var(--magenta),var(--orange),var(--gold))}
+  .card h3{margin:.2em 0 .5em;font-size:19px;color:#fff}
+  .card p{margin:0;color:var(--dim);font-size:15px}
+
+  footer{margin-top:26px;padding:34px 0 60px;text-align:center;color:var(--dim);font-size:14px;
+    border-top:1px solid rgba(255,255,255,.10)}
+  footer a{color:var(--teal);text-decoration:none;margin:0 9px}
+  footer a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="bgfx"><div class="bg"></div><div class="sheen"></div></div>
+<div class="vignette"></div>
+
+<header>
+  <div class="wrap">
+    <img class="logo" src="assets/logo.png" alt="Prismguard: Tower Defense">
+    <p class="tag">Merge your towers. Fuse the weird ones. Survive.</p>
+    <p class="sub">A tower defense where merging is the whole point. Slam two towers together
+      and see what falls out.</p>
+
+    <div class="pills">
+      <span class="pill">Merge</span>
+      <span class="pill">Tower Defense</span>
+      <span class="pill">Endless</span>
+    </div>
+
+    <div class="cta">
+      <!-- TODO: once live, set href to your Google Play listing and change the label. -->
+      <a class="play" href="#">
+        <span class="g"><svg viewBox="0 0 20 22" fill="#120018"><path d="M1 1.3v19.4c0 .6.6 1 1.1.7L18 11.6c.5-.3.5-1 0-1.3L2.1.6C1.6.3 1 .7 1 1.3z"/></svg></span>
+        <span><small>SOON ON</small><b>Google Play</b></span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="shots">
+      <img src="assets/shot-menu.png" alt="Main menu">
+      <img src="assets/shot-endless.png" alt="Endless mode, a full board firing">
+      <img src="assets/shot-merge.png" alt="Two towers fusing into a hybrid">
+      <img src="assets/shot-levels.png" alt="Levels campaign">
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="kicker">How it plays</p>
+    <div class="feat">
+      <div class="card">
+        <h3>Merge, or fuse</h3>
+        <p>Drop two of the same tower on each other and it levels up. Drop two <em>different</em>
+          ones together and you get a hybrid instead. There are six of them. A couple are
+          broken in the fun way.</p>
+      </div>
+      <div class="card">
+        <h3>100 levels, then no end</h3>
+        <p>The campaign is 100 stages across four types, each one capped by a boss. When you
+          just want to see how far you can push it, endless mode is there and it saves as
+          you go.</p>
+      </div>
+      <div class="card">
+        <h3>Stronger every run</h3>
+        <p>Every run pays out Platinum for permanent upgrades. You'll want them once the mechs
+          start healing themselves and the wraiths start blinking straight past your line.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a href="privacy.html">Privacy Policy</a> ·
+      <a href="mailto:twentyfoldinteractive@proton.me">Contact</a>
+    </div>
+    <p>© 2026 Twentyfold Interactive</p>
+  </div>
+</footer>
+
+</body>
+</html>
